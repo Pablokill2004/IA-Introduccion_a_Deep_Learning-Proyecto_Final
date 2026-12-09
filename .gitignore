@@ -1,0 +1,52 @@
+# ============================================================
+# Entornos virtuales y cachés de Python
+# ============================================================
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# ============================================================
+# Datasets descargados (Roboflow / Hugging Face / locales)
+# Convención local: data/raw/<dataset>/ (contenido pesado no versionado)
+# ============================================================
+datasets/
+/content/datasets/
+data/raw/gun-detection-cctv/*
+!data/raw/gun-detection-cctv/README.md
+*.zip
+
+# ============================================================
+# Pesos y artefactos de modelos (no versionar binarios)
+# ============================================================
+*.pt
+*.pth
+*.onnx
+*.onnx.data
+*.engine
+*.tflite
+*.joblib
+*.pkl
+
+# ============================================================
+# Resultados de entrenamiento (Ultralytics / tracking)
+# ============================================================
+runs/
+wandb/
+artifacts/
+lightning_logs/
+
+# ============================================================
+# Material de clase que no debe versionarse
+# ============================================================
+Instrucciones-Proyecto.txt
+tarea_mlp_pytorch_v2.ipynb
+
+# ============================================================
+# Temporales del sistema
+# ============================================================
+*.log
+.DS_Store
+Thumbs.db
