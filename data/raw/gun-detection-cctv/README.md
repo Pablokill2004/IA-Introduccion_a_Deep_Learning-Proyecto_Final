@@ -18,12 +18,27 @@ data/raw/gun-detection-cctv/
     └── test/
 ```
 
-`data.yaml` debe declarar las clases del proyecto:
+`data.yaml` debe declarar la clase del export de la versión 1:
 
 ```yaml
-nc: 2
-names: ['Handgun', 'Handgunrotation']
+nc: 1
+names: ['Handgun']
 ```
+
+> El proyecto de Roboflow lista también `Handgunrotation`, pero la **versión 1**
+> descargada exporta una sola clase (`nc: 1`). El notebook se adapta al
+> `data.yaml` real y no asume un número fijo de clases.
+
+## Tamaño del export
+
+| Split | Imágenes | Cajas |
+|---|---:|---:|
+| train | 3.121 | 3.054 |
+| val | 684 | 672 |
+| test | 631 | 850 |
+
+Algunas imágenes (p. ej. `mock_attack_empty_frame*`) tienen etiqueta vacía: son
+**frames negativos** sin arma, útiles para reducir falsos positivos.
 
 ## Cómo obtenerlo
 
@@ -48,7 +63,7 @@ Si ya tienes el dataset en otro sitio, copia su contenido aquí o apunta
 
 - **Roboflow Universe:** `sc19sjjd-leeds-ac-uk/gun-detection-cctv-br07f`
 - **Licencia:** CC BY 4.0
-- **Clases:** `Handgun`, `Handgunrotation` (pistolas; no incluye armas blancas)
+- **Clases del export:** `Handgun` (pistolas; no incluye armas blancas)
 
 ## Nota sobre Git
 
