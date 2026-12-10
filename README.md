@@ -109,7 +109,7 @@ jupyter lab
 
 - Abrir cada notebook y ejecutarlo de principio a fin. Todos fijan `seed=42`.
 - **01_MLP** y **03_RNN** usan los CSV incluidos en `data/raw/`.
-- **02_CNN** detecta si el dataset existe en `data/raw/gun-detection-cctv/`; si no, lo descarga de Roboflow. El entrenamiento de referencia se ejecutó en una RTX 4050 de 6 GB; también puede reproducirse en Google Colab.
+- **02_CNN** detecta si el dataset existe en `data/raw/gun-detection-cctv/`; si no, lo descarga de Roboflow. Requiere una API key en `ROBOFLOW_API_KEY` (Colab: **Secrets**; local: variable de entorno); el notebook nunca la guarda. El entrenamiento de referencia se ejecutó en una RTX 4050 de 6 GB; también puede reproducirse en Google Colab.
 - Los pesos y artefactos se guardan localmente (raíz del proyecto o `runs/` según el notebook) y no se versionan.
 
 ## Decisiones técnicas
