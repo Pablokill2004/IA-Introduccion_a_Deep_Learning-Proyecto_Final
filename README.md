@@ -21,10 +21,10 @@ Implementación de tres arquitecturas de deep learning sobre datasets reales: un
 | # | Notebook | Tarea | Dataset | Arquitectura | Resultado principal |
 |---|---|---|---|---|---|
 | 1 | [`01_MLP.ipynb`](01_MLP.ipynb) | Clasificación de compromiso de jugadores (3 clases) | Online Gaming Behavior · 40.034 filas × 13 columnas | MLP `21 → 256 → 128 → 64 → 3` | **91,19 %** accuracy en test · F1 macro **0,908** |
-| 2 | [`02_CNN.ipynb`](02_CNN.ipynb) | Detección de armas en CCTV | Gun Detection CCTV · 4.436 imágenes · 4.576 cajas | YOLOv8n + Transfer Learning (COCO) | **mAP50 91,61 % (val) · 23,22 % (test)** |
+| 2 | [`02_CNN.ipynb`](02_CNN.ipynb) | Detección de armas en CCTV | Gun Detection CCTV · 4.436 imágenes · 4.576 cajas | YOLOv8n + Transfer Learning (COCO) | **mAP50 92,91 % (val) · 25,62 % (test)** |
 | 3 | [`03_RNN.ipynb`](03_RNN.ipynb) | Pronóstico de demanda horaria de bicicletas | Bike Sharing Demand · 10.886 horas | LSTM `24 h × 14 features → 64 → 1` | **MAE 41,40** · **R² 0,913** (persistencia: MAE 89,09 · R² 0,622) |
 
-> **Nota sobre el CNN:** el modelo se entrenó con 30 épocas de backbone congelado + 10 de fine-tuning (`imgsz=640`, `batch=16`, `seed=42`) en una RTX 4050 de 6 GB. En validación alcanza mAP50 **91,61 %**; en test cae a **23,22 %** porque el split de test es 91 % `mock_attack`, un dominio no presente en train/val. Los pesos y la exportación ONNX se generan localmente y no se versionan.
+> **Nota sobre el CNN:** el modelo se entrenó en **Google Colab (T4)** con 30 épocas de backbone congelado + 10 de fine-tuning (`imgsz=640`, `batch=16`, `seed=42`). En validación alcanza mAP50 **92,91 %**; en test cae a **25,62 %** porque el split de test es 91 % `mock_attack`, un dominio no presente en train/val. El notebook `02_CNN.ipynb` incluye esa ejecución completa con outputs; los pesos y la exportación ONNX se generan localmente y no se versionan.
 
 ## Estructura del repositorio
 
@@ -64,24 +64,27 @@ Los pesos (`*.pt`), artefactos (`*.joblib`), exportaciones (`*.onnx`) y el datas
 - **Modelo:** YOLOv8n preentrenado en COCO; backbone CSPDarknet congelado en la fase 1 y fine-tuning completo en la fase 2.
 - **Pipeline:** aumentos para CCTV (`hsv_v=0.45`, `scale=0.5`, `mosaic=1.0`), `seed=42`, `best.pt`, curvas de loss/mAP, PR, matriz de confusión y comparación de umbrales `conf=0.50` vs `0.25`.
 - **Despliegue:** exportación ONNX, inferencia con `onnxruntime` y filtro de **N frames consecutivos** para reducir falsas alarmas.
+- **Evidencia:** `02_CNN.ipynb` incluye la ejecución completa en Colab (T4) con outputs.
 
-#### Resultados de la ejecución (RTX 4050, 6 GB)
+#### Resultados de la ejecución
 
-| Conjunto | mAP50 | mAP50-95 | Precision | Recall |
-|---|---:|---:|---:|---:|
-| Validación (mismo dominio) | 91,61 % | 52,46 % | 92,42 % | 85,31 % |
-| Test (dominio distinto) | 23,22 % | 7,31 % | 41,76 % | 26,91 % |
+`02_CNN.ipynb` incluye la ejecución completa en **Google Colab (T4)** con outputs (entrenamiento, curvas, matriz de confusión y análisis de errores). Una ejecución previa en una **RTX 4050 local** dio resultados consistentes:
 
-**Brecha de dominio:** train/val combinan `mgd_custom`, `mgd_varying`, `gmd_*` y `youtube`; el test es 91 % `mock_attack` + 9 % `mock_attack_empty`. El modelo no ha visto ese escenario, por lo que el mAP de test cae con fuerza. Es un resultado real y una limitación importante para producción: validar en el mismo dominio no garantiza generalización.
+| Ejecución | GPU | mAP50 (val) | mAP50-95 (val) | mAP50 (test) | mAP50-95 (test) | Precision (test) | Recall (test) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Colab | T4 | 92,91 % | 52,94 % | 25,62 % | 8,55 % | 53,17 % | 25,41 % |
+| Local | RTX 4050 | 91,61 % | 52,46 % | 23,22 % | 7,31 % | 41,76 % | 26,91 % |
 
-**Experimento de umbrales (test):**
+**Brecha de dominio:** train/val combinan `mgd_custom`, `mgd_varying`, `gmd_*` y `youtube`; el test es 91 % `mock_attack` + 9 % `mock_attack_empty`. El modelo no ha visto ese escenario, por lo que el mAP de test cae con fuerza en ambas ejecuciones. Es un resultado real y una limitación importante para producción: validar en el mismo dominio no garantiza generalización.
+
+**Experimento de umbrales (test, Colab T4):**
 
 | Umbral | TP | FP | FN | Recall | Precision |
 |---|---:|---:|---:|---:|---:|
-| `conf=0.50` | 65 | 30 | 785 | 7,65 % | 68,42 % |
-| `conf=0.25` | 158 | 105 | 692 | 18,59 % | 60,08 % |
+| `conf=0.50` | 72 | 14 | 778 | 8,50 % | 83,70 % |
+| `conf=0.25` | 152 | 75 | 698 | 17,90 % | 67,00 % |
 
-Bajar el umbral de `0.50` a `0.25` **sube el Recall de 7,65 % a 18,59 % y reduce los FN de 785 a 692**, confirmando el trade-off que motiva el proyecto; sin embargo, en este dominio nuevo el modelo aún pierde la mayoría de las armas. La siguiente mejora debe ser **domain adaptation** (incluir escenas tipo `mock_attack` en entrenamiento), no solo bajar el umbral.
+Bajar el umbral de `0.50` a `0.25` **sube el Recall de 8,50 % a 17,90 % y reduce los FN de 778 a 698**, confirmando el trade-off que motiva el proyecto; sin embargo, en este dominio nuevo el modelo aún pierde la mayoría de las armas. La siguiente mejora debe ser **domain adaptation** (incluir escenas tipo `mock_attack` en entrenamiento), no solo bajar el umbral.
 
 ### 03 — LSTM: demanda horaria de bicicletas
 
@@ -109,7 +112,7 @@ jupyter lab
 
 - Abrir cada notebook y ejecutarlo de principio a fin. Todos fijan `seed=42`.
 - **01_MLP** y **03_RNN** usan los CSV incluidos en `data/raw/`.
-- **02_CNN** detecta si el dataset existe en `data/raw/gun-detection-cctv/`; si no, lo descarga de Roboflow. Requiere una API key en `ROBOFLOW_API_KEY` (Colab: **Secrets**; local: variable de entorno); el notebook nunca la guarda. El entrenamiento de referencia se ejecutó en una RTX 4050 de 6 GB; también puede reproducirse en Google Colab.
+- **02_CNN** detecta si el dataset existe en `data/raw/gun-detection-cctv/`; si no, lo descarga de Roboflow. Requiere una API key en `ROBOFLOW_API_KEY` (Colab: **Secrets**; local: variable de entorno); el notebook nunca la guarda. La ejecución de referencia es la de Google Colab (T4), incluida en el notebook; también es reproducible localmente (RTX 4050, resultados consistentes).
 - Los pesos y artefactos se guardan localmente (raíz del proyecto o `runs/` según el notebook) y no se versionan.
 
 ## Decisiones técnicas
@@ -123,7 +126,7 @@ jupyter lab
 ## Limitaciones y próximos pasos
 
 - El dataset del MLP es observacional, por lo que las relaciones aprendidas pueden no transferirse a otras plataformas.
-- El dataset de CCTV contiene una sola clase (`Handgun`) y no incluye armas blancas. Además, el split de test (91 % `mock_attack`) es un dominio no visto: el mAP50 cae de 91,61 % en validación a 23,22 % en test, lo que evidencia la brecha de dominio.
+- El dataset de CCTV contiene una sola clase (`Handgun`) y no incluye armas blancas. Además, el split de test (91 % `mock_attack`) es un dominio no visto: el mAP50 cae de ~93 % en validación a ~25 % en test, lo que evidencia la brecha de dominio.
 - El modelo de demanda usa una única serie histórica; no incorpora variables externas como clima o eventos.
 - Próximas mejoras: *domain adaptation* para el CNN (escenas tipo `mock_attack` en entrenamiento), búsqueda de hiperparámetros, calibración de umbrales, más datos, *tracking* temporal y cuantización/TensorRT para edge.
 
