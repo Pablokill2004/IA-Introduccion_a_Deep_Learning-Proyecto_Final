@@ -50,3 +50,13 @@ tarea_mlp_pytorch_v2.ipynb
 *.log
 .DS_Store
 Thumbs.db
+
+
+# ============================================================
+# Evidencia local de Colab / artefactos duplicados
+# El notebook canonico es 02_CNN.ipynb (con outputs de la ejecucion T4)
+# ============================================================
+cnn_entrega/
+cnn_resultados/
+02_CNN-google_colab.ipynb
+*.code-workspace
